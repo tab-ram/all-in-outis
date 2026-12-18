@@ -1,0 +1,109 @@
+.cards-head,
+.cards-head button,
+.data-card li a,
+.layout-edit .card-controls button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cards-head,
+.data-card li a {
+  justify-content: space-between;
+}
+.cards-head {
+  margin: 15px 0 10px;
+}
+.cards-head h2,
+.layout-edit h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.cards-head button {
+  color: #244d39;
+  background: #e9f1e8;
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+.data-card,
+.layout-edit {
+  border: 1px solid #c9d8ce;
+  background: white;
+  padding: 16px 18px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.data-card:first-child {
+  background: #1d4132;
+  color: #fff;
+}
+.data-card small {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+.data-card h2 {
+  font-size: 1.12rem;
+  font-weight: 700;
+  margin: 3px 0 10px;
+}
+.data-card p {
+  font-size: 0.92rem;
+}
+.data-card li {
+  list-style: none;
+  border-top: 1px solid #738e7d55;
+  padding: 7px 0;
+}
+.data-card li b {
+  font-size: 0.93rem;
+}
+.data-card ul {
+  margin: 0;
+  padding: 0;
+}
+.data-card .card-total {
+  font-size: 1.9rem;
+}
+.card-total small {
+  display: inline;
+  margin-left: 4px;
+}
+.layout-edit p {
+  font-size: 0.9rem;
+  margin: 5px 0 10px;
+}
+.card-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 3px 12px;
+  margin-top: 8px;
+}
+.card-controls .config-name {
+  font-weight: 650;
+  margin-right: auto;
+}
+.card-controls button:disabled {
+  opacity: 0.45;
+}
+.layout-edit .card-controls .solid {
+  color: white;
+  background: #244937;
+}
+.remove-card {
+  text-decoration: underline;
+  color: #803d35;
+}
+.layout-edit fieldset {
+  min-width: 0;
+}
+.my-cards + .dash-body {
+  grid-template-columns: 1fr;
+}
+.my-cards + .dash-body > div {
+  min-width: 0;
+}

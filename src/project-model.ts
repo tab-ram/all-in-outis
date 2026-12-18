@@ -1,0 +1,4 @@
+export type Step={id:string;title:string;done:boolean};
+export type Project={id:string;gid:string;title:string;start:string;due:string;steps:Step[];done:boolean;history:Record<string,number>;rev:number};
+export function percent(steps:Step[],done:boolean){return steps.length?Math.min(steps.every(s=>s.done)?100:99,Math.round(100*steps.filter(s=>s.done).length/steps.length)):done?100:0}
+export function periodProjects(ps:Project[],from:string,end:string){const scores:number[]=[];for(const p of ps){if(p.start>end)continue;const days=Object.keys(p.history).filter(d=>d<=end).sort();if(!days.length)continue;const before=days.filter(d=>d<from).at(-1);if(before&&p.history[before]===100&&!days.some(d=>d>=from))continue;scores.push(p.history[days.at(-1)!])}return {total:scores.length,done:scores.filter(n=>n===100).length,average:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null}}
