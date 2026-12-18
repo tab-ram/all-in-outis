@@ -1,0 +1,97 @@
+.link-form,
+.activity-item,
+.card-settings {
+  background: #f6f9f4;
+  border: 1px solid #cdddcf;
+  border-radius: 9px;
+  padding: 14px;
+  margin: 12px 0;
+  color: #223d30;
+}
+.link-form label,
+.activity-item > label,
+.card-settings label {
+  display: block;
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+.link-form input:not([type="checkbox"]),
+.activity-item input[type="date"],
+.card-settings input:not([type="checkbox"]),
+.card-settings select {
+  display: block;
+  background: white;
+  border: 1px solid #b8cbbb;
+  border-radius: 5px;
+  padding: 7px 9px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.link-form fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 8px 0;
+}
+.link-form legend,
+.activity-item strong {
+  font-weight: 700;
+}
+.weekday,
+.modchecks,
+.link-actions,
+.card-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.weekday button,
+.activity-item button:not(.solid),
+.link-actions button:not(.solid),
+.card-controls button,
+.layout-edit > button {
+  border: 1px solid #b7cbbd;
+  background: white;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.weekday [aria-pressed="true"] {
+  background: #2b583d;
+  color: white;
+}
+.modchecks label {
+  margin: 0;
+  padding: 4px 7px;
+  background: #fff;
+}
+.link-form small,
+.activity-item small {
+  display: block;
+  color: #526959;
+  margin: 5px 0 9px;
+}
+.activity-item header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.module-jump {
+  display: inline-block;
+  font-size: 0.84rem;
+  text-decoration: underline;
+  margin: 8px;
+  color: #295a3e;
+}
+.link-actions {
+  margin-top: 10px;
+}
+.activity-item a:focus-visible,
+.linked button:focus-visible,
+.layout-edit button:focus-visible {
+  outline: 2px solid #3c7450;
+  outline-offset: 2px;
+}
+.dash-link-start{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin:10px 0}.dash-link-start p{font-size:.86rem;color:#51675b}.dash-link-start button{padding:6px 10px;border-radius:5px;background:#e5efe5;font-weight:650;font-size:.86rem}.activity-item{scroll-margin-top:80px}

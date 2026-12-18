@@ -1,0 +1,1 @@
+{ "data": { "tables": ["somebody","task_project","exercise_favorite","circuit_routine","circuit_round","module_records","shared_activity","activity_day","dashboard_layout","catalog_version","catalog_install","catalog_entry","catalog_report","clip_note","clip_track","ai_meter","chat_allowance"] }, "secrets": ["OUTIS_MASTER_KEY","BAZE_API_KEY"] }

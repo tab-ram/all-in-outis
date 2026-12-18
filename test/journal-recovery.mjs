@@ -1,0 +1,10 @@
+// Isolated, memory-only D1; the running preview and its records are never used.
+import assert from 'node:assert/strict';import {build} from 'esbuild';import {DatabaseSync} from 'node:sqlite';
+const {outputFiles}=await build({entryPoints:['worker/index.ts'],bundle:true,format:'esm',write:false});
+const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));const sql=new DatabaseSync(':memory:');
+const statement=(query,params=[])=>({bind:(...args)=>statement(query,args),all:()=>({results:sql.prepare(query).all(...params)}),run:()=>sql.prepare(query).run(...params),first:key=>sql.prepare(query).get(...params)?.[key]});const db={prepare:statement,batch:stmts=>stmts.map(s=>s.all())};
+try{const owner=JSON.stringify(['','journal-test']);
+ await db.batch([db.prepare('CREATE TABLE somebody(id TEXT PRIMARY KEY,owner TEXT,name TEXT,modules TEXT)'),db.prepare('CREATE TABLE module_records(id TEXT PRIMARY KEY,gid TEXT,m INTEGER,payload TEXT)'),db.prepare('INSERT INTO somebody VALUES(?,?,?,?)').bind('mine',owner,'시험','[0]'),db.prepare('INSERT INTO module_records VALUES(?,?,?,?)').bind('note','mine',0,JSON.stringify({title:'기존 기록',day:'2026-12-08',done:false}))]);
+ const paths=['records','activities'];const get=path=>app.fetch(new Request('http://outis/api/somebodies/'+path,{headers:{'x-baze-user':'journal-test'}}),{DB:db});const results=await Promise.all(paths.map(get));console.log('이전 저장 구조에서 두 조회:',results.map(r=>r.status));assert.deepEqual(results.map(r=>r.status),[200,200]);assert.equal((await results[0].json())[0].data.title,'기존 기록');assert.deepEqual(await results[1].json(),[]);
+ await db.prepare('INSERT INTO shared_activity(id,gid,title,start,days,mods) VALUES(?,?,?,?,?,?)').bind('old','mine','시험','2026-12-08','[]','null').run();const list=await (await get('activities')).json();assert.deepEqual(list[0].mods,[]);assert.equal(await db.prepare('SELECT mods FROM shared_activity').first('mods'),'null');console.log('기존 기록과 원본 보존, 연결 목록 읽기 통과');
+}finally{sql.close()}

@@ -1,0 +1,16 @@
+// 새 미리보기 브라우저 두 개에서 생성한 시험 공간만 사용한다.
+const {chromium}=require('/usr/local/lib/node_modules/playwright');const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch();try{
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),other=await browser.newPage();p.setDefaultTimeout(8000);
+ const go=(path)=>p.goto('http://localhost:5173'+path);const button=(name,scope=p)=>scope.getByRole('button',{name,exact:true});const dlg=p.getByRole('dialog');
+ async function call(page,url,method='GET',data){return page.evaluate(async({url,method,data})=>{const r=await fetch('/api/'+url,{method,headers:{'content-type':'application/json','x-outis-preview':localStorage.getItem('outis.preview.v1')},body:JSON.stringify(data)});return [r.status,await r.json()]},{url,method,data})}
+ await go('/');await other.goto('http://localhost:5173');for(const page of [p,other])await page.getByRole('heading',{name:'첫 섬바디를 만들어 보세요'}).waitFor();
+ const make=async(page,name)=>(await call(page,'somebodies','POST',{name,modules:[2,7]}))[1].id;
+ const one=await make(p,'시험 하나'),two=await make(p,'시험 둘'),foreign=await make(other,'다른 공간');
+ assert.equal((await call(p,'somebodies/erase/group/'+foreign,'DELETE',{confirm:'group'}))[0],404);
+ await go(`/module/${one}/2`);await p.getByLabel('메모 제목').fill('목록 시험');await button('기록 저장').click();await button('목록 비우기').click();await dlg.getByText(/일반 기록 1개/).waitFor();await button('취소',dlg).click();await p.locator('.recordtext').getByText('목록 시험').waitFor();
+ await button('목록 비우기').click();await button('목록 비우기',dlg).click();await dlg.getByRole('heading',{name:'일반 기록 1개를 삭제했어요.'}).waitFor();await button('목록으로',dlg).click();await p.getByText('위 입력칸에서 첫 기록을 남겨 보세요.').waitFor();
+ const track=crypto.randomUUID(),base=`features/${one}/clip`,note=(await call(p,base+'/notes','POST',{title:'시험 노트',memo:''}))[1].id;assert.equal((await call(p,base+'/n/'+note+'/track','POST',{id:track,name:'시험 녹음'}))[0],200);await p.evaluate(async id=>{const {audioStore}=await import('/src/featureTools.ts');await audioStore(id,new Blob(['test']))},track);
+ await go('/?space='+one+'&edit=1');await button('섬바디 삭제').click();await button('취소',dlg).click();assert.equal((await call(p,'somebodies'))[1].length,2);await button('섬바디 삭제').click();await p.screenshot({path:'/tmp/opencode/erase-mobile.png'});await button('섬바디 삭제',dlg).click();await button('홈으로',dlg).click();await button('시험 둘').waitFor();assert.deepEqual((await call(p,'somebodies'))[1].map(x=>x.id),[two]);assert(await p.evaluate(async id=>{const {audioStore}=await import('/src/featureTools.ts');return !(await audioStore(id))},track));
+ await button('편집').click();await button('내 정보 초기화').click();await button('취소',dlg).click();await button('내 정보 초기화').click();await p.setViewportSize({width:1200,height:850});await p.screenshot({path:'/tmp/opencode/erase-desktop.png'});await button('내 정보 초기화',dlg).click();await button('홈으로',dlg).click();await p.getByRole('heading',{name:'첫 섬바디를 만들어 보세요'}).waitFor();await p.reload();await p.getByRole('heading',{name:'첫 섬바디를 만들어 보세요'}).waitFor();assert.deepEqual((await call(other,'somebodies'))[1].map(x=>x.id),[foreign]);console.log('목록 취소·비우기, 섬바디 삭제·녹음 정리, 전체 초기화·다른 공간 보존 통과');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

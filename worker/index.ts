@@ -1,0 +1,35 @@
+import { Hono } from 'hono';
+import features from './features';
+import activities from './activities';
+import {journalRead} from './journal-storage';
+import erase from './erase';
+import circuits from './circuits';
+import projects from './projects';
+import {vaultReady} from './vault-check';
+import { modules,looks } from '../src/outis';
+import {valid} from '../src/records';
+import type { Bindings } from './lib';
+const app=new Hono<{Bindings:Bindings; Variables:{owner:string}}>().basePath('/api');
+app.use('*',async(c,next)=>{c.header('Cache-Control','private, no-store');const id=c.req.header('x-baze-user');if(!id)return c.json({error:'조직 계정으로 로그인해 주세요.'},401);c.set('owner',JSON.stringify([c.req.header('x-baze-tenant')||'',id]));await next()});
+app.route('/somebodies',activities);
+app.route('/somebodies/erase',erase);
+app.route('/somebodies/circuits',circuits);
+app.route('/somebodies/projects',projects);
+app.get('/somebodies',async c=>{const {results}=await c.env.DB.prepare('SELECT s.id,s.name,s.modules,a.look,a.color FROM somebody s LEFT JOIN somebody_look a ON a.gid=s.id WHERE s.owner=? ORDER BY s.rowid').bind(c.get('owner')).all<{id:string;name:string;modules:string}>();return c.json(results.map(r=>({...r,modules:JSON.parse(r.modules)})))});
+app.put('/somebodies/:gid/look',async c=>{const b=await c.req.json().catch(()=>null);if(!b||typeof b.look!=='string'||!Object.hasOwn(looks,b.look)||typeof b.color!=='string'||!/^#[a-f\d]{6}$/i.test(b.color))return c.json({error:'모양과 색을 다시 골라 주세요.'},400);const r=await c.env.DB.prepare('INSERT OR REPLACE INTO somebody_look(gid,look,color) SELECT id,?,? FROM somebody WHERE id=? AND owner=?').bind(b.look,b.color,c.req.param('gid'),c.get('owner')).run();if(!r.meta.changes)return c.json({error:'내 섬바디를 찾지 못했어요.'},404);return c.json({look:b.look,color:b.color})});
+app.on(['POST','PUT'],['/somebodies','/somebodies/:id'],async c=>{const body=await c.req.json().catch(()=>null);const name=typeof body?.name==='string'?body.name.trim():'';const list=body?.modules;if(!name||name.length>40||!Array.isArray(list)||list.length>modules.length||!list.every(i=>Number.isInteger(i)&&i>=0&&i<modules.length)||new Set(list).size!==list.length)return c.json({error:'이름과 모듈 선택을 확인해 주세요.'},400);
+const id=c.req.param('id')||crypto.randomUUID(),owner=c.get('owner');if(c.req.method==='PUT'){const result=await c.env.DB.prepare('UPDATE somebody SET name=?, modules=? WHERE id=? AND owner=?').bind(name,JSON.stringify(list),id,owner).run();if(!result.meta.changes)return c.json({error:'묶음을 찾지 못했어요.'},404)}else{if(c.req.param('id'))return c.notFound();await c.env.DB.prepare('INSERT INTO somebody VALUES(?,?,?,?)').bind(id,owner,name,JSON.stringify(list)).run()}return c.json({id,name,modules:list})});
+app.get('/somebodies/records',async c=>{const db=c.env.DB;const {results}=await journalRead(db,()=>db.prepare('SELECT r.* FROM module_records r JOIN somebody s ON r.gid=s.id WHERE s.owner=? AND NOT EXISTS(SELECT 1 FROM shared_activity WHERE source=r.id) ORDER BY r.rowid DESC').bind(c.get('owner')).all<{id:string;gid:string;m:number;payload:string}>());return c.json(results.map(({payload,...r})=>({...r,data:JSON.parse(payload)})))});
+app.on(['POST','PUT','DELETE'],'/somebodies/:gid/modules/:m/records/:rid?',async c=>{
+  const {gid,m:ms,rid}=c.req.param(),m=Number(ms),owner=c.get('owner'),db=c.env.DB,method=c.req.method;
+  if(rid&&await db.prepare('SELECT 1 FROM shared_activity a JOIN somebody s ON s.id=a.gid WHERE a.source=? AND s.owner=?').bind(rid,owner).first())return c.json({error:'연결 활동에서 수정해 주세요.'},409);
+ if(!/^[0-6]$/.test(ms)||(method==='POST')===!!rid)return c.notFound();
+ const allowed='EXISTS(SELECT 1 FROM somebody s,json_each(s.modules) j WHERE s.id=? AND s.owner=? AND j.value=?)';
+ const id=rid||crypto.randomUUID();let payload='';if(method!=='DELETE'){const d=await c.req.json().catch(()=>null);if(!valid(m,d)||JSON.stringify(d).length>20000)return c.json({error:'날짜, 제목과 입력값을 확인해 주세요.'},400);payload=JSON.stringify(d)}
+ const q=method==='POST'?db.prepare(`INSERT INTO module_records SELECT ?,?,?,? WHERE ${allowed}`).bind(id,gid,m,payload,gid,owner,m):method==='PUT'?db.prepare(`UPDATE module_records SET payload=? WHERE id=? AND gid=? AND m=? AND ${allowed}`).bind(payload,id,gid,m,gid,owner,m):db.prepare(`DELETE FROM module_records WHERE id=? AND gid=? AND m=? AND ${allowed}`).bind(id,gid,m,gid,owner,m);
+ const result=await q.run();if(!result.meta.changes)return c.json({error:'활성 모듈 또는 기록을 찾지 못했어요.'},404);return c.json(method==='DELETE'?{id}:{id,gid,m,data:JSON.parse(payload)})});
+app.route('/library',lib);
+app.route('/features',features);
+app.get('/connections/readiness',async c=>c.json({ready:await vaultReady(c.get('owner')).catch(()=>false)}));
+export default app;
+import lib from './library';
